@@ -65,13 +65,55 @@ for (const opening of ["1C", "1D", "1H", "1S", "1NT", "2C", "2D", "2M", "2NT", "
 const competitive = parse("competitive", "competitive");
 assertSourceLocations(competitive, "competitive");
 assert.equal(competitive.sections[0].kind, "topic-index");
-assert.equal(competitive.sections[0].items.length, 15);
+assert.equal(competitive.sections[0].items.length, 16);
 assert.deepEqual(
   competitive.sections.slice(0, 4).map((section) => section.title),
   ["Topics", "1. 2-suiter 2NT OC", "2. Lebensohl & Rubensohl", "3. Good 2NT, Bad 2NT"],
 );
-assert.equal(competitive.sections.at(-2).title, "15. Negative Double");
+assert.equal(competitive.sections.at(-3).title, "15. Negative Double");
+assert.equal(competitive.sections.at(-2).title, "16. vs Preemptive");
 assert.equal(competitive.sections.at(-1).title, "Overcall");
+const vsPreemptive = competitive.sections.at(-2);
+const normalizeNodeText = (node) => node.text.replace(/\s+/g, " ");
+const normalizedChildren = (node) => node.children.map(normalizeNodeText);
+const [vsTwoHeartsThreeClubs, , vsTwoSpadesThreeClubs] = vsPreemptive.blocks;
+const heartsCatchAll = vsTwoHeartsThreeClubs.nodes.find((node) => normalizeNodeText(node).startsWith("3D catch all"));
+assert.deepEqual(normalizedChildren(heartsCatchAll), ["3H S4", "3S ask stopper", "3NT have stopper"]);
+const fourSpades = heartsCatchAll.children.find((node) => normalizeNodeText(node) === "3H S4");
+assert.deepEqual(normalizedChildren(fourSpades), [
+  "3S ask stopper",
+  "3NT have stopper",
+  "4C S/T",
+  "4D NAT",
+  "4H S4, Good",
+  "4S S4, NF",
+]);
+assert.equal(fourSpades.children[0].children.length, 0);
+const fiveSpades = vsTwoHeartsThreeClubs.nodes.find((node) => normalizeNodeText(node) === "3H S5+");
+assert.deepEqual(normalizedChildren(fiveSpades), [
+  "3S ask stopper",
+  "3NT have stopper",
+  "4H S3+, Good",
+  "4S S3+, NF",
+]);
+const spadesCatchAll = vsTwoSpadesThreeClubs.nodes.find((node) => normalizeNodeText(node).startsWith("3D catch all"));
+assert.deepEqual(normalizedChildren(spadesCatchAll), ["3H H4", "3S ask stopper", "3NT have stopper"]);
+const fourHearts = spadesCatchAll.children.find((node) => normalizeNodeText(node) === "3H H4");
+assert.deepEqual(normalizedChildren(fourHearts), [
+  "3S ask stopper",
+  "3NT have stopper",
+  "4C S/T",
+  "4D H4, Good",
+  "4H H4, NF",
+]);
+assert.equal(fourHearts.children[0].children.length, 0);
+const fiveHearts = vsTwoSpadesThreeClubs.nodes.find((node) => normalizeNodeText(node) === "3H H5+");
+assert.deepEqual(normalizedChildren(fiveHearts), [
+  "3S ask stopper",
+  "3NT have stopper",
+  "4D H3+, Good",
+  "4H H3+, NF",
+]);
 assert.deepEqual(
   competitive.sections[2].blocks.map((block) => block.title),
   ["2-1 Lebensohl", "Situation", "2NT Pup to 3C", "2-2 Rubensohl", "Situation", "2NT TRF, Clubs"],
@@ -95,7 +137,21 @@ const other = parse("other", "other");
 assertSourceLocations(other, "other");
 assert.deepEqual(
   other.sections.map((section) => section.title),
-  ["RKCB", "ノンシリアス3NT", "枚数が減った後のリード", "その他", "ACOL 4NT"],
+  ["RKCB", "ノンシリアス3NT", "枚数が減った後のリード", "その他", "ACOL 4NT", "2way Game Try"],
+);
+const gameTry = other.sections.at(-1);
+assert.deepEqual(
+  gameTry.blocks.slice(-2).map((block) => block.title),
+  ["1m - 1M; 2M - ?", "Poor suitの定義"],
+);
+assert.deepEqual(gameTry.blocks.at(-2).nodes.map((node) => node.text), ["same as above"]);
+assert.deepEqual(
+  gameTry.blocks.at(-1).nodes.map((node) => node.text),
+  [
+    "3枚以上で、2 loser以上になりそうなスート（例: Qxx）",
+    "分類しづらいINVはbalancedとして扱う",
+    "3Mを「パートナーに3NTを提案するbid」とするのは、lead-showing doubleを避けるため",
+  ],
 );
 
 const carding = parse("carding", "carding");
@@ -116,6 +172,7 @@ for (const opening of ["1C", "1H", "1S"]) {
   const expected = ["Summary", "Overview", "Detail", "In 3rd/4th seat", "vs intervention"].filter((title) =>
     titles.includes(title),
   );
+  if (opening === "1C") expected.splice(expected.indexOf("In 3rd/4th seat") + 1, 0, "Subsequence");
   assert.deepEqual(titles, expected, opening);
 }
 
