@@ -172,6 +172,7 @@ for (const opening of ["1C", "1H", "1S"]) {
   const expected = ["Summary", "Overview", "Detail", "In 3rd/4th seat", "vs intervention"].filter((title) =>
     titles.includes(title),
   );
+  if (opening === "1C") expected.splice(expected.indexOf("In 3rd/4th seat") + 1, 0, "Subsequence");
   assert.deepEqual(titles, expected, opening);
 }
 
